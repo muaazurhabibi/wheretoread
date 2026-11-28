@@ -8,9 +8,10 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QListWidget,
     QLineEdit,
-    QProgressBar
+    QProgressDialog,
+    QTextEdit
 )
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import Qt, QThread, Signal, QThreadPool, QRunnable, Slot, QObject
 from PySide6.QtGui import QFont
 
 import logging
@@ -22,6 +23,42 @@ logger = logging.getLogger(__name__)
 
 import wtr_data
 import wtr_model
+
+class WorkerSignals(QObject):
+    finished = Signal(object)
+    error = Signal(str)
+
+class BuildWorker(QRunnable):
+    def __init__(self, file_path:str, what:str="pdf"):
+        super().__init__()
+        self.what = what
+        self.file_path = file_path
+        self.signals = WorkerSignals()
+
+    @Slot()
+    def run(self):
+        if self.what == "pdf":
+            try:
+                result = wtr_data.build(self.file_path)
+                self.signals.finished.emit(result)
+            except Exception as e:
+                self.signals.error.emit(str(e))
+
+class QueryWorker(QRunnable):
+    def __init__(self, query:str, n:int, coll_name:str):
+        super().__init__()
+        self.query = query
+        self.n = n
+        self.coll_name = coll_name
+        self.signals = WorkerSignals()
+
+    @Slot()
+    def run(self):
+        try:
+            result = wtr_model.answer(self.query, self.n, self.coll_name)
+            self.signals.finished.emit(str(result))
+        except Exception as e:
+            self.signals.error.emit(str(e))
 
 class GUI(QMainWindow):
     def __init__(self):
@@ -36,6 +73,8 @@ class GUI(QMainWindow):
         self.main_layout = QVBoxLayout()
         window = QWidget()
         window.setLayout(self.main_layout)
+
+        self.popup = None
 
         self.main_layout.addWidget(QLabel("wheretoread", font=QFont("Segoe UI", 16)), alignment=Qt.AlignmentFlag.AlignHCenter)
         self.curr_coll_label = QLabel("Current collection: NULL")
@@ -75,7 +114,8 @@ class GUI(QMainWindow):
         self.chat_submit_btn.clicked.connect(self.ui_answer)
         self.chat_layout.addWidget(self.chat_submit_btn)
 
-        self.chat_answer = QLabel(wordWrap=True)
+        self.chat_layout.addWidget(QLabel("Response:"))
+        self.chat_answer = QTextEdit(overwriteMode=False)
         self.chat_layout.addWidget(self.chat_answer)
 
         self.chat_layout.addStretch()
@@ -85,6 +125,15 @@ class GUI(QMainWindow):
         self.main_layout.addStretch()
         self.setCentralWidget(window)
 
+    def bg_task_finished(self, result):
+        self.popup.close()
+
+        if self.cur_bg_task_finished == "build":
+            self.collections_list.clear()
+            self.collections_list.addItems([c.name for c in self.chroma_cl.list_collections()])
+        elif self.cur_bg_task_finished == "answer":
+            self.chat_answer.setMarkdown(result)
+
     def open_file_dialog(self):
         file_path, _ = QFileDialog.getOpenFileName(
             self, "Select document", "",
@@ -93,10 +142,18 @@ class GUI(QMainWindow):
 
         if file_path:
             logger.info(f"Got file: {file_path}")
-            wtr_data.build(file_path)
 
-            self.collections_list.clear()
-            self.collections_list.addItems([c.name for c in self.chroma_cl.list_collections()])
+            self.popup = QProgressDialog("Building vectors...", None, 0, 0, self)
+            self.popup.setWindowTitle("Building...")
+            self.popup.setWindowModality(Qt.WindowModal)
+            self.popup.setCancelButton(None)
+            self.popup.setMinimumDuration(0)
+            self.popup.show()
+
+            self.f = BuildWorker(file_path)
+            self.f.signals.finished.connect(self.bg_task_finished)
+            self.cur_bg_task_finished = "build"
+            QThreadPool.globalInstance().start(self.f)
 
     def load_collection(self):
         self.curr_coll = self.collections_list.currentItem().text()
@@ -109,19 +166,29 @@ class GUI(QMainWindow):
 
     def ui_answer(self):
         q = self.chat_input.text()
-        res = wtr_model.answer(q, 2, self.curr_coll)
 
-        self.chat_answer.setText(res)
+        self.popup = QProgressDialog("Multiplying matrices...", None, 0, 0, self)
+        self.popup.setWindowTitle("Thinking...")
+        self.popup.setWindowModality(Qt.WindowModal)
+        self.popup.setCancelButton(None)
+        self.popup.setMinimumDuration(0)
+        self.popup.show()
+
+        self.f = QueryWorker(q, 2, self.curr_coll)
+        self.f.signals.finished.connect(self.bg_task_finished)
+        self.cur_bg_task_finished = "answer"
+        QThreadPool.globalInstance().start(self.f)
 
 def run_app():
     try:
         ollama_proc = wtr_model.begin_ollama()
 
         app = QApplication([])
+        app.setStyle("windows")
         window = GUI()
         window.show()
         app.exec()
     except Exception as e:
-        logger.error(f"Error in starting app: {e}")
+        logger.error(f"Error in running app: {e}")
     finally:
         ollama_proc.terminate()
