@@ -1,11 +1,11 @@
 import ollama
-import logging
 import subprocess
 import urllib
 import time
 
 import wtr_data
 
+import logging
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -48,9 +48,9 @@ def answer(query:str, n:int, coll_name:str):
     retrievals = retrieve(query, n, coll_name)
     context = f"\n\n".join(f"[Source: {meta['source']}, Page: {meta['page']}]\n\n{text}" for text, meta in retrievals)
 
-    prompt = f"Answer the question using ONLY the context below. If the answer isn't in the context, say you don't know.\n\nContext: {context}\n\n\nUser query: {query}\n\n\n Answer"
+    prompt = f"Answer the question using ONLY the context below. If the answer isn't in the context, say you don't know.\n\nContext: {context}\n\nUser query: {query}"
 
     logger.info("Thinking...")
-    res = ollama.chat(wtr_data.LANGUAGE_MODEL, messages=[{"role": "user", "content": prompt}])
+    res = ollama.chat(wtr_data.LANGUAGE_MODEL, messages=[{"role": "user", "content": prompt}], keep_alive=-1)
 
     return res.message.content

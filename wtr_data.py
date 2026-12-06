@@ -6,8 +6,10 @@ import uuid
 import logging
 import os
 
-EMBEDDING_MODEL = "nomic-embed-text"
-LANGUAGE_MODEL = "qwen2.5:3b-instruct"
+import config
+
+EMBEDDING_MODEL = config.CONFIG['models_settings']['embedding_model']
+LANGUAGE_MODEL = config.CONFIG['models_settings']['language_model']
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
 
