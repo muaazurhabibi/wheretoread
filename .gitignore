@@ -2,3 +2,4 @@
 test-pdf.pdf
 __pycache__
 chromadb
+serviceAccountKey.json

@@ -1,4 +1,5 @@
-import ui
+from config import load_config
+load_config()
 
-if __name__ == "__main__":
-    ui.run_app()
+import ui
+ui.run_app()

@@ -9,8 +9,11 @@ logger = logging.getLogger(__name__)
 
 CONFIG:dict[any, any] = {}
 
-with open("settings.json", "r") as f:
-    j = json.load(f)
-CONFIG = j['settings']
+def load_config():
+    global CONFIG
+    
+    with open("settings.json", "r") as f:
+        j = json.load(f)
+    CONFIG = j['settings']
 
-logger.info(f"config: {CONFIG}")
+    logger.info(f"config: {CONFIG}")

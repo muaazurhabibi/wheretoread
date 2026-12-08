@@ -16,7 +16,7 @@ from PySide6.QtGui import QFont
 
 import logging
 logging.basicConfig(
-    level=logging.INFO,
+    level=config.CONFIG["app_settings"]["debug_level"],
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)

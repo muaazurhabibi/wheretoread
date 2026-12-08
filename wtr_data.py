@@ -14,7 +14,7 @@ CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
 
 logging.basicConfig(
-    level=logging.INFO,
+    level=config.CONFIG["app_settings"]["debug_level"],
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
