@@ -187,6 +187,7 @@ def run_app():
         app.setStyle("windows")
         window = GUI()
         window.show()
+        
         app.exec()
     except Exception as e:
         logger.error(f"Error in running app: {e}")

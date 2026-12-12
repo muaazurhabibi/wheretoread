@@ -3,18 +3,18 @@ import ollama
 import pymupdf
 import sys
 import uuid
-import logging
 import os
 
-import config
+import wtr_config
 
-EMBEDDING_MODEL = config.CONFIG['models_settings']['embedding_model']
-LANGUAGE_MODEL = config.CONFIG['models_settings']['language_model']
+EMBEDDING_MODEL = wtr_config.CONFIG['models_settings']['embedding_model']
+LANGUAGE_MODEL = wtr_config.CONFIG['models_settings']['language_model']
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
 
+import logging
 logging.basicConfig(
-    level=config.CONFIG["app_settings"]["debug_level"],
+    level=wtr_config.CONFIG["app_settings"]["debug_level"],
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
@@ -32,7 +32,9 @@ def extract_pdf_text(pdf_path:str):
         t = p.get_text(flags=0)
         if t.strip():
             t = clean_text(t)
-            pages.append({"page": i+1, "text": t})
+            pages.append(
+                {"page": i+1, "text": t}
+                )
 
     doc.close()
     return pages

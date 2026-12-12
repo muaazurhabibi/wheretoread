@@ -1,4 +1,4 @@
-from config import load_config
+from wtr_config import load_config
 load_config()
 
 import ui

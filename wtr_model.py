@@ -3,12 +3,12 @@ import subprocess
 import urllib
 import time
 
-import config
+import wtr_config
 import wtr_data
 
 import logging
 logging.basicConfig(
-    level=config.CONFIG["app_settings"]["debug_level"],
+    level=wtr_config.CONFIG["app_settings"]["debug_level"],
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ def answer(query:str, n:int, coll_name:str):
     retrievals = retrieve(query, n, coll_name)
     context = f"\n\n".join(f"[Source: {meta['source']}, Page: {meta['page']}]\n\n{text}" for text, meta in retrievals)
 
-    prompt = str(config.CONFIG["models_settings"]["llm_prompt"]).replace("{context}", context).replace("{query}", query)
+    prompt = str(wtr_config.CONFIG["models_settings"]["llm_prompt"]).replace("{context}", context).replace("{query}", query)
 
     logger.info("Thinking...")
     res = ollama.chat(wtr_data.LANGUAGE_MODEL, messages=[{"role": "user", "content": prompt}], keep_alive=-1)
