@@ -1,5 +1,6 @@
 import firebase_admin
 from firebase_admin import credentials, firestore, storage
+import uuid
 
 import wtr_data
 import wtr_config
@@ -57,4 +58,21 @@ def sync_cloud_to_local(coll_name:str):
 
     for d in docs:
         data = d.to_dict()
-        print(data)
+
+        ids.append(d.id)
+        embeddings.append(data['embedding'])
+        documents.append(data['text'])
+        metadatas.append(
+            {
+                "source": data['source'],
+                "page": data['page'],
+                "chunk_index": data['chunk_index'] if data['chunk_index'] is not None else 0
+            }
+        )
+
+    if ids:
+        coll.add(
+            ids, embeddings, metadatas, documents
+        )
+
+    print("Synched cloud to local")

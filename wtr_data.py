@@ -90,7 +90,11 @@ def build(pdf_path:str):
                 metadatas=[{"source": pdf_path, "page": p["page"], "chunk_idx": chunk_idx}]
             )
 
+            chunk_idx+=1
+
             logger.info(f"Added {uuid_generated} to collection")
+
+    wtr_config.write_collection(coll.name)
 
     logger.info(f"Added {coll.count()} items to {coll.name}")
 

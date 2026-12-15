@@ -9,10 +9,12 @@ from PySide6.QtWidgets import (
     QListWidget,
     QLineEdit,
     QProgressDialog,
-    QTextEdit
+    QTextEdit,
+    QMessageBox
 )
 from PySide6.QtCore import Qt, QThread, Signal, QThreadPool, QRunnable, Slot, QObject
 from PySide6.QtGui import QFont
+from chromadb.errors import NotFoundError
 
 import wtr_config
 import wtr_cloud
@@ -84,13 +86,14 @@ class GUI(QMainWindow):
         self.main_layout.addWidget(self.curr_coll_label)
 
         self.sync_coll_to_cloud_btn = QPushButton("Sync collection to cloud")
-        self.sync_coll_to_cloud_btn.clicked.connect(lambda: wtr_cloud.sync_local_to_cloud(self.curr_coll))
+        self.sync_coll_to_cloud_btn.clicked.connect(
+            lambda: (wtr_cloud.sync_local_to_cloud(self.curr_coll), QMessageBox.information(None, "Info", "Synced cloud collection locally"))
+            )
         self.sync_coll_to_cloud_btn.setDisabled(True)
         self.main_layout.addWidget(self.sync_coll_to_cloud_btn)
 
         self.sync_cloud_to_coll_btn = QPushButton("Sync cloud to collection")
-        self.sync_cloud_to_coll_btn.clicked.connect(lambda: wtr_cloud.sync_cloud_to_local(self.curr_coll))
-        self.sync_cloud_to_coll_btn.setDisabled(True)
+        self.sync_cloud_to_coll_btn.clicked.connect(self.sync_c2l)
         self.main_layout.addWidget(self.sync_cloud_to_coll_btn)
 
         self.load_coll_widget = QWidget()
@@ -102,7 +105,7 @@ class GUI(QMainWindow):
         self.load_coll_layout.addWidget(file_upload)
 
         self.collections_list = QListWidget()
-        self.collections_list.addItems([c.name for c in self.chroma_cl.list_collections()])
+        self.collections_list.addItems([c for c in wtr_config.CONFIG["collections"]])
         self.collections_list.setMaximumHeight(100)
         self.load_coll_layout.addWidget(self.collections_list)
 
@@ -168,16 +171,26 @@ class GUI(QMainWindow):
             self.cur_bg_task_finished = "build"
             QThreadPool.globalInstance().start(self.f)
 
+    def sync_c2l(self):
+        self.curr_coll = self.collections_list.currentItem().text()
+        wtr_cloud.sync_cloud_to_local(self.curr_coll)
+        QMessageBox.information(None, "Info", "Synced cloud collection locally")
+
     def load_collection(self):
         self.curr_coll = self.collections_list.currentItem().text()
-        self.main_layout.removeWidget(self.load_coll_widget)
-        self.load_coll_widget.deleteLater()
+        try:
+            self.chroma_cl.get_collection(self.curr_coll)
 
-        self.curr_coll_label.setText(f"Current collection: {self.curr_coll}")
-        self.sync_cloud_to_coll_btn.setDisabled(False)
-        self.sync_coll_to_cloud_btn.setDisabled(False)
+            self.main_layout.removeWidget(self.load_coll_widget)
+            self.load_coll_widget.deleteLater()
 
-        self.chat_widget.setEnabled(True)
+            self.curr_coll_label.setText(f"Current collection: {self.curr_coll}")
+            self.sync_cloud_to_coll_btn.setDisabled(False)
+            self.sync_coll_to_cloud_btn.setDisabled(False)
+
+            self.chat_widget.setEnabled(True)
+        except NotFoundError:
+            QMessageBox.warning(None, "Error", "You might have to sync this collection before loading it")
 
     def ui_answer(self):
         q = self.chat_input.text()
