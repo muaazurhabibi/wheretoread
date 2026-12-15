@@ -14,9 +14,12 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, QThread, Signal, QThreadPool, QRunnable, Slot, QObject
 from PySide6.QtGui import QFont
 
+import wtr_config
+import wtr_cloud
+
 import logging
 logging.basicConfig(
-    level=config.CONFIG["app_settings"]["debug_level"],
+    level=wtr_config.CONFIG["app_settings"]["debug_level"],
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
@@ -79,6 +82,16 @@ class GUI(QMainWindow):
         self.main_layout.addWidget(QLabel("wheretoread", font=QFont("Segoe UI", 16)), alignment=Qt.AlignmentFlag.AlignHCenter)
         self.curr_coll_label = QLabel("Current collection: NULL")
         self.main_layout.addWidget(self.curr_coll_label)
+
+        self.sync_coll_to_cloud_btn = QPushButton("Sync collection to cloud")
+        self.sync_coll_to_cloud_btn.clicked.connect(lambda: wtr_cloud.sync_local_to_cloud(self.curr_coll))
+        self.sync_coll_to_cloud_btn.setDisabled(True)
+        self.main_layout.addWidget(self.sync_coll_to_cloud_btn)
+
+        self.sync_cloud_to_coll_btn = QPushButton("Sync cloud to collection")
+        self.sync_cloud_to_coll_btn.clicked.connect(lambda: wtr_cloud.sync_cloud_to_local(self.curr_coll))
+        self.sync_cloud_to_coll_btn.setDisabled(True)
+        self.main_layout.addWidget(self.sync_cloud_to_coll_btn)
 
         self.load_coll_widget = QWidget()
         self.load_coll_layout = QVBoxLayout()
@@ -161,6 +174,8 @@ class GUI(QMainWindow):
         self.load_coll_widget.deleteLater()
 
         self.curr_coll_label.setText(f"Current collection: {self.curr_coll}")
+        self.sync_cloud_to_coll_btn.setDisabled(False)
+        self.sync_coll_to_cloud_btn.setDisabled(False)
 
         self.chat_widget.setEnabled(True)
 
