@@ -113,6 +113,7 @@ class GUI(QMainWindow):
 
         self.collections_list = QListWidget()
         self.collections_list.addItems([c for c in wtr_config.CONFIG["collections"]])
+        self.collections_list.setCurrentIndex(0)
         self.collections_list.setMaximumHeight(100)
         self.load_coll_layout.addWidget(self.collections_list)
 

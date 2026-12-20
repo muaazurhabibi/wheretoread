@@ -4,7 +4,6 @@ we store the embeddings of the documents user uploads in the cloud
 this module implements and manages all cloud related functions and procedures
 '''
 
-import firebase_admin
 from firebase_admin import credentials, firestore
 
 import wtr_data
