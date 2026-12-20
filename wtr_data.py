@@ -1,3 +1,10 @@
+'''
+the main backend of the program
+this module handles the file loading (mainly pdfs) and vector database construction
+for pdf loading we use pymupdf, for vector databse its chromadb
+ollama is used here to load the embedding model and generate embeddings that will be stored in the vector database
+'''
+
 import chromadb
 import ollama
 import pymupdf
@@ -7,11 +14,13 @@ import os
 
 import wtr_config
 
+# define some variables (models and chunk values)
 EMBEDDING_MODEL = wtr_config.CONFIG['models_settings']['embedding_model']
 LANGUAGE_MODEL = wtr_config.CONFIG['models_settings']['language_model']
 CHUNK_SIZE = 500
-CHUNK_OVERLAP = 100
+CHUNK_OVERLAP = 100 # overlap is how much the chunk's data will overlap with its neighbours
 
+# its logger
 import logging
 logging.basicConfig(
     level=wtr_config.CONFIG["app_settings"]["debug_level"],
@@ -19,10 +28,13 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# create the chromadb client on disk
 cl = chromadb.PersistentClient("./chromadb")
 
+# simple function to clean the pdf's text
 def clean_text(t:str): return t.replace("-\n", "").replace("\n", "")
 
+# extract text from the pdf, store as dict in list and return
 def extract_pdf_text(pdf_path:str):
     doc = pymupdf.open(pdf_path)
     pages = []
@@ -39,6 +51,7 @@ def extract_pdf_text(pdf_path:str):
     doc.close()
     return pages
 
+# chunk the extracted text
 def chunk_text(t:str):
     chunks:list[str] = []
     start:int = 0
@@ -52,6 +65,7 @@ def chunk_text(t:str):
 
     return chunks
 
+# generate embedding for each chunk
 def gen_embeddings(chunks:list[str]):
     embeddings = []
 
@@ -61,7 +75,9 @@ def gen_embeddings(chunks:list[str]):
 
     return embeddings
 
+# this just combines all the above into one single streamlined process
 def build(pdf_path:str):
+    # get the global client object
     global cl
 
     logger.info(f"Building {pdf_path}")
@@ -73,6 +89,7 @@ def build(pdf_path:str):
 
         logger.info(f"Chunked and embedded page {p['page']}")
 
+    # collection naming convection, is just filename-docs
     fname, _ = os.path.splitext(os.path.basename(pdf_path))
     coll = cl.get_or_create_collection(f"{fname}-docs")
 
@@ -94,21 +111,12 @@ def build(pdf_path:str):
 
             logger.info(f"Added {uuid_generated} to collection")
 
+    # write the collection to the config
     wtr_config.write_collection(coll.name)
 
     logger.info(f"Added {coll.count()} items to {coll.name}")
 
-def get(pdf_path:str):
-    global cl
-    fname, _ = os.path.splitext(os.path.basename(pdf_path))
-    coll = cl.get_collection(f"{fname}-docs")
-
-    logger.info(f"Loaded {coll.count()} from {coll.name}")
-
-    data = coll.get(
-        include=["embeddings", "documents", "metadatas"]
-    )
-
+# this part was used in testing, delete later
 if __name__ == "__main__":
     build(sys.argv[1])
     #get(sys.argv[1])

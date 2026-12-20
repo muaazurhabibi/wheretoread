@@ -1,5 +1,5 @@
 from wtr_config import load_config
 load_config()
 
-import ui
-ui.run_app()
+import wtr_ui
+wtr_ui.run_app()

@@ -1,3 +1,7 @@
+'''
+main desktop app. imports all other modules and integrates them into one clean pyside6 ui
+'''
+
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -16,9 +20,12 @@ from PySide6.QtCore import Qt, QThread, Signal, QThreadPool, QRunnable, Slot, QO
 from PySide6.QtGui import QFont
 from chromadb.errors import NotFoundError
 
+import wtr_data
+import wtr_model
 import wtr_config
 import wtr_cloud
 
+# idk why i have a logger in the ui ( i can just show messageboxes ) ( delete this later )
 import logging
 logging.basicConfig(
     level=wtr_config.CONFIG["app_settings"]["debug_level"],
@@ -26,9 +33,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-import wtr_data
-import wtr_model
-
+# basic multithreading with pyside8 for querying and building the collections ( need to add one for cloud upload aswell )
 class WorkerSignals(QObject):
     finished = Signal(object)
     error = Signal(str)
@@ -65,7 +70,9 @@ class QueryWorker(QRunnable):
         except Exception as e:
             self.signals.error.emit(str(e))
 
+# main gui class
 class GUI(QMainWindow):
+    # the ui
     def __init__(self):
         self.curr_coll = ""
 
@@ -141,6 +148,7 @@ class GUI(QMainWindow):
         self.main_layout.addStretch()
         self.setCentralWidget(window)
 
+    # signal function when any background task finishes
     def bg_task_finished(self, result):
         self.popup.close()
 
@@ -150,6 +158,7 @@ class GUI(QMainWindow):
         elif self.cur_bg_task_finished == "answer":
             self.chat_answer.setMarkdown(result)
 
+    # open file dialog for adding new pdfs
     def open_file_dialog(self):
         file_path, _ = QFileDialog.getOpenFileName(
             self, "Select document", "",
@@ -171,11 +180,13 @@ class GUI(QMainWindow):
             self.cur_bg_task_finished = "build"
             QThreadPool.globalInstance().start(self.f)
 
+    # syncs cloud to local and shows a message box
     def sync_c2l(self):
         self.curr_coll = self.collections_list.currentItem().text()
         wtr_cloud.sync_cloud_to_local(self.curr_coll)
         QMessageBox.information(None, "Info", "Synced cloud collection locally")
 
+    # loads the selected collection in a very ui fashion
     def load_collection(self):
         self.curr_coll = self.collections_list.currentItem().text()
         try:
@@ -192,6 +203,7 @@ class GUI(QMainWindow):
         except NotFoundError:
             QMessageBox.warning(None, "Error", "You might have to sync this collection before loading it")
 
+    # answers user's query
     def ui_answer(self):
         q = self.chat_input.text()
 
@@ -207,8 +219,10 @@ class GUI(QMainWindow):
         self.cur_bg_task_finished = "answer"
         QThreadPool.globalInstance().start(self.f)
 
+# main function that gets called in main.py
 def run_app():
     try:
+        # tries to create/open a new ollama process
         ollama_proc = wtr_model.begin_ollama()
 
         app = QApplication([])
@@ -218,6 +232,8 @@ def run_app():
         
         app.exec()
     except Exception as e:
+        # handles any error
         logger.error(f"Error in running app: {e}")
     finally:
+        # finally terminates the ollama process
         ollama_proc.terminate()
