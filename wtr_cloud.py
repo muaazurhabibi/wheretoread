@@ -46,7 +46,7 @@ def sync_local_to_cloud(coll_name:str):
             "text": data["documents"][i],
             "source": data["metadatas"][i].get("source"),
             "page": data["metadatas"][i].get("page"),
-            "chunk_index": data["metadatas"][i].get("chunk_index"),
+            "chunk_idx": data["metadatas"][i].get("chunk_idx"),
         }
         if hasattr(batch_data['embedding'], "tolist"): batch_data['embedding'] = batch_data["embedding"].tolist()
 
@@ -80,7 +80,7 @@ def sync_cloud_to_local(coll_name:str):
             {
                 "source": data['source'],
                 "page": data['page'],
-                "chunk_index": data['chunk_index'] if data['chunk_index'] is not None else 0
+                "chunk_index": data['chunk_idx'] if data['chunk_idx'] is not None else 0
             }
         )
 
