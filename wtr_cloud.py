@@ -4,6 +4,7 @@ we store the embeddings of the documents user uploads in the cloud
 this module implements and manages all cloud related functions and procedures
 '''
 
+import firebase_admin
 from firebase_admin import credentials, firestore
 
 import wtr_data
@@ -21,7 +22,9 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 DOC_EMBEDDINGS_COLLECTION = "DOCUMENT_EMBEDDINGS" # prefix of the collection name in the cloud
-creds = credentials.Certificate("serviceAccountKey.json") # credentials of google firebsae
+if not firebase_admin._apps:
+    creds = credentials.Certificate("serviceAccountKey.json") # credentials of google firebsae
+    firebase_admin.initialize_app(creds)
 
 # the db client
 db = firestore.client()
