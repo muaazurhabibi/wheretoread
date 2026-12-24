@@ -100,6 +100,7 @@ class GUI(QMainWindow):
         self.main_layout.addWidget(self.sync_coll_to_cloud_btn)
 
         self.sync_cloud_to_coll_btn = QPushButton("Sync cloud to collection")
+        self.sync_cloud_to_coll_btn.setDisabled(True)
         self.sync_cloud_to_coll_btn.clicked.connect(self.sync_c2l)
         self.main_layout.addWidget(self.sync_cloud_to_coll_btn)
 
@@ -113,7 +114,7 @@ class GUI(QMainWindow):
 
         self.collections_list = QListWidget()
         self.collections_list.addItems([c for c in wtr_config.CONFIG["collections"]])
-        self.collections_list.setCurrentIndex(0)
+        self.collections_list.setCurrentRow(0)
         self.collections_list.setMaximumHeight(100)
         self.load_coll_layout.addWidget(self.collections_list)
 
@@ -237,4 +238,5 @@ def run_app():
         logger.error(f"Error in running app: {e}")
     finally:
         # finally terminates the ollama process
-        ollama_proc.terminate()
+        if ollama_proc != None:
+            ollama_proc.terminate()

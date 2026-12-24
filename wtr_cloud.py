@@ -82,7 +82,7 @@ def sync_cloud_to_local(coll_name:str):
             {
                 "source": data['source'],
                 "page": data['page'],
-                "chunk_index": data['chunk_idx'] if data['chunk_idx'] is not None else 0
+                "chunk_idx": data['chunk_idx'] if data['chunk_idx'] is not None else 0
             }
         )
 

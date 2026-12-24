@@ -31,6 +31,6 @@ def write_collection(coll_name:str):
 
     js = {"settings": CONFIG}
     with open("settings.json", "w") as f:
-        json.dump(js, f)
+        json.dump(js, f, indent=2)
 
     logger.info(f"Wrote to config: {CONFIG}")

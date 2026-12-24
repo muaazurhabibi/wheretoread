@@ -34,11 +34,12 @@ def begin_ollama():
     for _ in range(10):
         try:
             urllib.request.urlopen(url)
-            print("Ollama server is running.")
+            logger.info("Ollama server is running.")
             return process
         except Exception:
             time.sleep(1)
 
+    logger.warn("Ollama failed to create")
     return None
 
 # this retrieves n nearest results from the vector database to be used in the llm prompt
@@ -65,11 +66,14 @@ def retrieve(query:str, n:int, coll_name:str):
 # pretty self explanatory code
 def answer(query:str, n:int, coll_name:str):
     retrievals = retrieve(query, n, coll_name)
-    context = f"\n\n".join(f"[Source: {meta['source']}, Page: {meta['page']}]\n\n{text}" for text, meta in retrievals)
+    r = []
+    for text, meta in retrievals:
+        r.append(f"[Source: {meta['source']}, Page: {meta['page']}]\n\n{text}")
+    context = "\n\n".join(r)
 
     prompt = str(wtr_config.CONFIG["models_settings"]["llm_prompt"]).replace("{context}", context).replace("{query}", query)
 
     logger.info("Thinking...")
-    res = ollama.chat(wtr_data.LANGUAGE_MODEL, messages=[{"role": "user", "content": prompt}], keep_alive=-1)
+    res = ollama.chat(wtr_data.LANGUAGE_MODEL, messages=[{"role": "user", "content": prompt}], keep_alive=-1) # keep_alive=-1 keeps model loaded
 
     return res.message.content
